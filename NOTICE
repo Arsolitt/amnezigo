@@ -17,8 +17,8 @@ github.com/google/go-jsonnet v0.22.0 — Apache-2.0 — licenses/github.com/goog
 github.com/spf13/cobra v1.10.2 — Apache-2.0 — licenses/github.com/spf13/cobra/LICENSE.txt
 github.com/spf13/pflag v1.0.10 — BSD-3-Clause — licenses/github.com/spf13/pflag/LICENSE
 go.yaml.in/yaml/v2 v2.4.4 — Apache-2.0 AND MIT — licenses/go.yaml.in/yaml/v2/LICENSE, licenses/go.yaml.in/yaml/v2/LICENSE.libyaml, licenses/go.yaml.in/yaml/v2/NOTICE
-golang.org/x/crypto v0.57.0 — BSD-3-Clause — licenses/golang.org/x/crypto/LICENSE, licenses/golang.org/x/crypto/PATENTS
-golang.org/x/sys v0.48.0 — BSD-3-Clause — licenses/golang.org/x/sys/LICENSE, licenses/golang.org/x/sys/PATENTS
+golang.org/x/crypto v0.58.0 — BSD-3-Clause — licenses/golang.org/x/crypto/LICENSE, licenses/golang.org/x/crypto/PATENTS
+golang.org/x/sys v0.49.0 — BSD-3-Clause — licenses/golang.org/x/sys/LICENSE, licenses/golang.org/x/sys/PATENTS
 sigs.k8s.io/yaml v1.6.0 — Apache-2.0 AND BSD-3-Clause AND MIT — licenses/sigs.k8s.io/yaml/LICENSE
 
 Third-party attribution notices
