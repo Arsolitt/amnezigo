@@ -46,7 +46,7 @@
 
 ## Quick Start
 
-Install the CLI with `go install` (Go 1.26.1+):
+Install the CLI with `go install` (Go 1.26.1+), or with Nix flakes via `nix profile install github:Arsolitt/amnezigo` (see [Installation](docs/installation.md#nix-flakes) for `nix run`, NixOS config snippets, and devShell):
 
 ```shell
 $ go install github.com/Arsolitt/amnezigo/cmd/amnezigo@latest

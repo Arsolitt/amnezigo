@@ -9,6 +9,7 @@
   - [go install](#go-install)
   - [Prebuilt release binaries](#prebuilt-release-binaries)
   - [Build from source](#build-from-source)
+  - [Nix flakes](#nix-flakes)
   - [Docker](#docker)
 - [Verify the Install](#verify-the-install)
 - [Build Entry Point](#build-entry-point)
@@ -37,6 +38,7 @@
 | Release binaries | Download from the [releases page](https://github.com/Arsolitt/amnezigo/releases) | Raw `amnezigo-linux-amd64` / `amnezigo-darwin-amd64` binaries, `checksums.txt`, and `amnezigo-licenses_<version>.tar.gz`. amd64 only. |
 | Build from source (dev) | `make build` | Produces `bin/amnezigo` from a working-tree clone, with the version/commit stamp injected via `-ldflags`. |
 | Build from source (production) | `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o build/amnezigo ./cmd/amnezigo/` | Static, stripped binary; mirrors the container build stage. |
+| Nix flake | `nix profile install github:Arsolitt/amnezigo` | Static binary built in the Nix sandbox (no Go toolchain required on the host), stamped with version/commit and bundled licenses. |
 | Docker (from source) | `docker build --platform linux/amd64 -t amnezigo .` | Multi-stage image; run via `docker run --rm --user $(id -u):$(id -g) amnezigo <command>`. |
 | Docker (published) | `docker run --rm --user $(id -u):$(id -g) ghcr.io/arsolitt/amnezigo:<version> --help` | Release image built by GoReleaser; tagged `<version>` (leading `v` stripped, e.g. `1.0.0`) and `latest` for stable releases. `amd64` only. |
 
@@ -74,6 +76,41 @@ $ make build              # -> bin/amnezigo
 # Production build (static + stripped, mirrors the release build)
 $ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o build/amnezigo ./cmd/amnezigo/
 ```
+
+### Nix flakes
+
+The repository includes a `flake.nix` (Nix with flakes enabled is required). It builds a static binary in the Nix sandbox, runs `go test ./...` in `checkPhase`, stamps `buildinfo.Version` and `buildinfo.Commit` via `-ldflags` (so `amnezigo version` reports `1.0.0 (<commit>)` rather than `dev (none)`), and installs `LICENSE`, `NOTICE`, and `licenses/` under `share/doc/amnezigo/`. No Go toolchain is needed on the host machine.
+
+Try without installing or install into your profile:
+
+```shell
+$ nix run github:Arsolitt/amnezigo -- --help
+$ nix profile install github:Arsolitt/amnezigo
+$ amnezigo version
+```
+
+Declarative installation in a NixOS configuration (flakes):
+
+```nix
+# flake.nix
+inputs = {
+  nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  amnezigo.url = "github:Arsolitt/amnezigo";
+  amnezigo.inputs.nixpkgs.follows = "nixpkgs";
+};
+```
+
+```nix
+# In a NixOS module (with inputs passed via specialArgs)
+{ inputs, pkgs, ... }:
+{
+  environment.systemPackages = [ inputs.amnezigo.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+}
+```
+
+Or apply `inputs.amnezigo.overlays.default` via `nixpkgs.overlays` and reference `pkgs.amnezigo`.
+
+For development, `nix develop` provides Go, `golangci-lint`, and `goreleaser`. `mise.toml` remains the canonical pin for exact development tool versions (e.g. Go 1.26.8 and `golangci-lint` 2.14.0); `nix develop` uses the versions from the locked nixpkgs. Supported flake systems are `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin` (Intel Mac `x86_64-darwin` is not supported by `nixos-unstable`; on an Intel Mac override `amnezigo.inputs.nixpkgs` to a branch that still supports it). Update `version` in `flake.nix` and `vendorHash` in `nix/package.nix` when the release tag or Go module graph changes.
 
 ### Docker
 
