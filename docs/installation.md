@@ -9,6 +9,7 @@
   - [go install](#go-install)
   - [Prebuilt release binaries](#prebuilt-release-binaries)
   - [Build from source](#build-from-source)
+  - [Nix flakes](#nix-flakes)
   - [Docker](#docker)
 - [Verify the Install](#verify-the-install)
 - [Build Entry Point](#build-entry-point)
@@ -21,7 +22,7 @@
 
 | Requirement | Detail |
 | --- | --- |
-| Go toolchain | **1.26.1 or newer** (pinned as `go 1.26.1` in `go.mod`; `mise.toml` pins Go 1.26.8 for local development). Required for `go install` and source builds. Not needed when using a release binary or the Docker image. |
+| Go toolchain | **1.26.1 or newer** (pinned as `go 1.26.1` in `go.mod`; `mise.toml` pins Go 1.26.8 for local development). Required for `go install` and source builds. Not needed when using a release binary, the Nix flake, or the Docker image. |
 | Git | Required to clone the repository for source and Docker builds. |
 | Docker | Required only for the image build; both the runtime base image and the release images are amd64-only (see [Docker](#docker)). |
 | AmneziaWG runtime | **To actually run** a generated config, you need the AmneziaWG userspace (`amneziawg-go`) or the kernel module **matching the manifest's `obfuscation.awg_version`** — `"2.0"`, `"3.0"`, or `"3.1"` (unset defaults to `"3.1"`). See note below. |
@@ -37,6 +38,7 @@
 | Release binaries | Download from the [releases page](https://github.com/Arsolitt/amnezigo/releases) | Raw `amnezigo-linux-amd64` / `amnezigo-darwin-amd64` binaries, `checksums.txt`, and `amnezigo-licenses_<version>.tar.gz`. amd64 only. |
 | Build from source (dev) | `make build` | Produces `bin/amnezigo` from a working-tree clone, with the version/commit stamp injected via `-ldflags`. |
 | Build from source (production) | `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o build/amnezigo ./cmd/amnezigo/` | Static, stripped binary; mirrors the container build stage. |
+| Nix flake | `nix profile install github:Arsolitt/amnezigo` | Includes version and commit information and bundled licenses. |
 | Docker (from source) | `docker build --platform linux/amd64 -t amnezigo .` | Multi-stage image; run via `docker run --rm --user $(id -u):$(id -g) amnezigo <command>`. |
 | Docker (published) | `docker run --rm --user $(id -u):$(id -g) ghcr.io/arsolitt/amnezigo:<version> --help` | Release image built by GoReleaser; tagged `<version>` (leading `v` stripped, e.g. `1.0.0`) and `latest` for stable releases. `amd64` only. |
 
@@ -51,7 +53,7 @@ $ amnezigo version
 
 ### Prebuilt release binaries
 
-Every tagged release attaches raw, statically linked executables — there is no archive to extract:
+Every tagged release attaches raw executables — there is no archive to extract:
 
 | Asset | Contents |
 | --- | --- |
@@ -74,6 +76,19 @@ $ make build              # -> bin/amnezigo
 # Production build (static + stripped, mirrors the release build)
 $ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o build/amnezigo ./cmd/amnezigo/
 ```
+
+### Nix flakes
+
+Requires Nix with both experimental features `nix-command` and `flakes` enabled (`x86_64-linux`, `aarch64-linux`, `aarch64-darwin`):
+
+```shell
+$ nix run github:Arsolitt/amnezigo -- --help
+$ nix profile install github:Arsolitt/amnezigo
+```
+
+Unlike prebuilt releases, Nix builds report a snapshot version even when you fetch a tag. `amnezigo version` shows `0-unstable-YYYYMMDDHHMMSS` using the source timestamp in UTC, or `0-dev` if the revision or timestamp is unavailable. The short commit appears separately in parentheses, with `-dirty` for local changes or `none` if the revision is unknown.
+
+NixOS: add `amnezigo.url = "github:Arsolitt/amnezigo"` (and `amnezigo.inputs.nixpkgs.follows = "nixpkgs"`), then install `inputs.amnezigo.packages.${pkgs.stdenv.hostPlatform.system}.default` or use `overlays.default` → `pkgs.amnezigo`. `nix develop` provides Go, `golangci-lint`, and `goreleaser` from the locked nixpkgs (`mise.toml` pins exact versions).
 
 ### Docker
 
