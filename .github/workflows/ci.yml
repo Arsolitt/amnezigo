@@ -101,3 +101,10 @@ jobs:
       - run: go run ./hack/noticegen
       - name: NOTICE and licenses/ must be up to date
         run: git diff --exit-code -- NOTICE licenses
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix flake check -L

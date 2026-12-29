@@ -61,5 +61,7 @@
           };
         }
       );
+
+      formatter = forAllSystems (_system: pkgs: pkgs.nixfmt-tree);
     };
 }
