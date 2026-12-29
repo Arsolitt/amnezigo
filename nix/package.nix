@@ -8,7 +8,6 @@
 
 buildGoModule {
   pname = "amnezigo";
-  # Keep default package version in flake.nix in sync with the latest release tag.
   inherit version src;
 
   vendorHash = "sha256-AIUnogMBxwiujD0pJxDXjt20j1yNQ5tcSvJu2fwJLl4=";

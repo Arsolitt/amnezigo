@@ -13,12 +13,16 @@
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f system nixpkgs.legacyPackages.${system});
       commit = self.shortRev or self.dirtyShortRev or "none";
+      version =
+        if commit != "none" && self ? lastModifiedDate then
+          "0-unstable-${self.lastModifiedDate}"
+        else
+          "0-dev";
       mkPackage =
         pkgs:
         pkgs.callPackage ./nix/package.nix {
           src = self;
-          version = "1.0.0";
-          inherit commit;
+          inherit version commit;
         };
     in
     {
