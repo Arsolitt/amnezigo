@@ -10,7 +10,7 @@ buildGoModule {
   pname = "amnezigo";
   inherit version src;
 
-  vendorHash = "sha256-AIUnogMBxwiujD0pJxDXjt20j1yNQ5tcSvJu2fwJLl4=";
+  vendorHash = "sha256-r06oasZa8XAKnpqnjyb49Ejo/+0IL9AG+5QgfGjjlSs=";
 
   subPackages = [ "cmd/amnezigo" ];
 
