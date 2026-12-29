@@ -787,7 +787,7 @@ url: /installation
 ---
 # Installation
 
-Amnezigo is a single static binary — a declarative AmneziaWG **2.0/3.0/3.1** configuration generator (default 3.1). It exposes exactly four subcommands: `generate`, `validate`, `analyze`, and `version`. There are no `init`, `add`, `edit`, `remove`, `export`, or `list` commands.
+Amnezigo is a single binary — a declarative AmneziaWG **2.0/3.0/3.1** configuration generator (default 3.1). It exposes exactly four subcommands: `generate`, `validate`, `analyze`, and `version`. There are no `init`, `add`, `edit`, `remove`, `export`, or `list` commands.
 
 ::: warning
 Amnezigo only *generates* `awg0.conf` files. It does not install, enable, or manage an AmneziaWG runtime, set up network interfaces, or bring tunnels up/down. Running the generated configs requires an AmneziaWG engine matching the manifest's `obfuscation.awg_version` — see [Transport Protection](/transport-protection) for the version model and runtime requirements.
@@ -797,7 +797,7 @@ This page walks through every supported install method and verifies the binary a
 
 ## Requirements
 
-Amnezigo is written in Go and ships as a single binary with no runtime file dependencies.
+Amnezigo is written in Go. The Linux release binary is statically linked; the macOS binary links dynamically to the system `libSystem` library.
 
 > **Go toolchain**: `>= 1.26.1` — declared by the `go 1.26.1` directive in `go.mod`.
 
@@ -810,7 +810,7 @@ Amnezigo is written in Go and ships as a single binary with no runtime file depe
 | Docker | Only for the container image; the runtime base and the published images are **amd64-only** (see [Run via Docker](#run-via-docker)) |
 
 ::: tip
-You only need the Go toolchain to *build* the binary. Once built, `amnezigo` is self-contained and can be copied to any machine of the same OS/architecture — no Go install required on the target.
+You only need the Go toolchain to *build* the binary. You can copy `amnezigo` to a compatible machine of the same OS/architecture — no Go install required on the target.
 :::
 
 ## Install via `go install`
@@ -841,9 +841,20 @@ go install github.com/Arsolitt/amnezigo/cmd/amnezigo@v1.0.0
 `go install` (like a plain `go build`) does not stamp a version, so the installed binary reports `amnezigo dev (none)` from `amnezigo version`. Install a release binary or use `make build` when the exact revision matters (see [Verify the Install](#verify-the-install)).
 :::
 
+## Nix flakes
+
+Enable both experimental features `nix-command` and `flakes` on `x86_64-linux`, `aarch64-linux`, or `aarch64-darwin`. Run without installing or install into your profile:
+
+```shell
+nix run github:Arsolitt/amnezigo -- --help
+nix profile install github:Arsolitt/amnezigo
+```
+
+Even when fetched by tag, Nix builds report `0-unstable-YYYYMMDDHHMMSS` using the UTC source timestamp, or `0-dev` if the revision or timestamp is unavailable. `amnezigo version` prints the short commit separately in parentheses, with `-dirty` for local changes or `none` if the revision is unknown.
+
 ## Prebuilt release binaries
 
-Every tagged release attaches raw, statically linked executables — there is no archive to extract. Download the asset for your OS from the [releases page](https://github.com/Arsolitt/amnezigo/releases):
+Every tagged release attaches raw executables — there is no archive to extract. Download the asset for your OS from the [releases page](https://github.com/Arsolitt/amnezigo/releases):
 
 | Asset | Contents |
 | --- | --- |
@@ -903,7 +914,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o build/amnezig
 ```
 
 ::: tip
-`CGO_ENABLED=0` produces a fully static binary with no libc dependency, ideal for `FROM scratch` or minimal base images. `-s -w` strips the symbol table and DWARF debug info to shrink the file size. This output path (`build/amnezigo`) mirrors the container build stage; the development output is `bin/amnezigo`.
+For this Linux build, `CGO_ENABLED=0` produces a static binary with no libc dependency, suitable for `FROM scratch` or minimal base images. On macOS, the Go runtime still links dynamically to `libSystem` with CGO disabled. `-s -w` strips the symbol table and DWARF debug info to shrink the file size. This output path (`build/amnezigo`) mirrors the container build stage; the development output is `bin/amnezigo`.
 :::
 
 ## Run via Docker
@@ -992,6 +1003,7 @@ amnezigo version
 | Build | Example output | Notes |
 | --- | --- | --- |
 | Release binary (GoReleaser) | `amnezigo 0.4.0 (abc1234)` | The version is the release tag with its leading `v` stripped; commit is `{{ .ShortCommit }}`. |
+| Nix flake | `amnezigo 0-unstable-20261201120000 (abc1234)` | Snapshot, not a release tag. See [Nix flakes](#nix-flakes). |
 | `go install` / plain `go build` | `amnezigo dev (none)` | Defaults of the `internal/buildinfo` variables; intended for unstamped builds, not a sign of a broken binary. |
 | `make build` | `amnezigo v0.3.0-5-g81451b7-dirty (81451b7)` | Stamped from `git describe --tags --always --dirty`, so non-tag commits carry commit distance and a possible `-dirty` suffix — and keep the `v`. |
 
@@ -1022,7 +1034,7 @@ Every release attaches:
 
 | Asset | Contents |
 | --- | --- |
-| `amnezigo-linux-amd64`, `amnezigo-darwin-amd64` | Raw static executables. The release matrix is **amd64-only** — there are no arm64 binaries. |
+| `amnezigo-linux-amd64`, `amnezigo-darwin-amd64` | Raw executables, static on Linux and dynamically linked to `libSystem` on macOS. The release matrix is **amd64-only** — there are no arm64 binaries. |
 | `checksums.txt` | SHA-256 checksums for every asset. |
 | `amnezigo-licenses_<version>.tar.gz` | `LICENSE`, `NOTICE`, and the `licenses/` attribution bundle. |
 | `ghcr.io/arsolitt/amnezigo:<version>` (container) | The release image, linux/amd64. |
